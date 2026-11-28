@@ -86,7 +86,7 @@
                     <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                     </svg>
-                 
+                    Misja Logiczna • Etap 4 z 6
                 </span>
                 <span class="text-xs sm:text-sm font-medium text-slate-500">
                     Wpisuj litery na klawiaturze ekranowej
@@ -180,3 +180,442 @@
                 <button id="modal-confirm" type="button" class="px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 transition cursor-pointer">
                     Tak, wyczyść
                 </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const MAIN_COL = 3;
+        const TOTAL_COLS = 13;
+
+        const PUZZLE_DATA = [
+            {
+                number: 1,
+                answer: "KLAWIATURA",
+                startCol: 3,
+                clue: "Urządzenie do wpisywania tekstu do komputera."
+            },
+            {
+                number: 2,
+                answer: "PROCESOR",
+                startCol: 1,
+                clue: "Główny układ obliczeniowy nazywany mózgiem komputera."
+            },
+            {
+                number: 3,
+                answer: "DYSK",
+                startCol: 3,
+                clue: "Pamięć masowa, na której zapisujesz swoje pliki."
+            },
+            {
+                number: 4,
+                answer: "INTERNET",
+                startCol: 0,
+                clue: "Ogólnoświatowa sieć łącząca miliony komputerów."
+            },
+            {
+                number: 5,
+                answer: "PROGRAM",
+                startCol: 2,
+                clue: "Zestaw instrukcji mówiący komputerowi, co ma robić."
+            }
+        ];
+
+        const boardViewport = document.getElementById('board-viewport');
+        const gridContainer = document.getElementById('crossword-grid');
+        const cluesListContainer = document.getElementById('clues-list');
+        const feedbackBanner = document.getElementById('feedback-banner');
+        const feedbackIcon = document.getElementById('feedback-icon');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackMessage = document.getElementById('feedback-message');
+
+        const inputsMatrix = Array.from({ length: PUZZLE_DATA.length }, () => Array(TOTAL_COLS).fill(null));
+        let activeRowIndex = 0;
+
+        function fitCrosswordToScreen() {
+            const availableWidth = boardViewport.clientWidth || (window.innerWidth - 32);
+            const isNarrow = availableWidth < 480;
+            const gap = isNarrow ? 2 : 4;
+            const badgeSize = isNarrow ? 22 : 28;
+            const badgeGap = isNarrow ? 4 : 8;
+
+            const usableForCells = availableWidth - badgeSize - badgeGap - 2;
+            const rawCell = Math.floor((usableForCells - gap * (TOTAL_COLS - 1)) / TOTAL_COLS);
+            const cellSize = Math.max(18, Math.min(48, rawCell));
+
+            document.documentElement.style.setProperty('--cw', `${cellSize}px`);
+            document.documentElement.style.setProperty('--cg', `${gap}px`);
+
+            const spacer = document.getElementById('row-badge-spacer');
+            if (spacer) {
+                spacer.style.width = `${badgeSize}px`;
+            }
+
+            document.querySelectorAll('.row-num-btn').forEach((btn) => {
+                btn.style.width = `${badgeSize}px`;
+                btn.style.height = `${badgeSize}px`;
+            });
+
+            const badge = document.getElementById('main-col-badge');
+            if (badge) {
+                badge.textContent = cellSize >= 28 ? 'Hasło ↓' : '↓';
+            }
+        }
+
+        function initCrossword() {
+            gridContainer.innerHTML = '';
+            cluesListContainer.innerHTML = '';
+
+            const headerRow = document.createElement('div');
+            headerRow.className = 'flex items-end mb-0.5';
+            headerRow.style.gap = 'var(--cg)';
+
+            const spacer = document.createElement('div');
+            spacer.id = 'row-badge-spacer';
+            spacer.className = 'shrink-0';
+            spacer.style.width = '28px';
+            headerRow.appendChild(spacer);
+
+            for (let c = 0; c < TOTAL_COLS; c++) {
+                const colHeader = document.createElement('div');
+                colHeader.className = 'crossword-slot shrink-0 flex items-end justify-center';
+
+                if (c === MAIN_COL) {
+                    colHeader.innerHTML = `
+                        <span id="main-col-badge" class="whitespace-nowrap text-[10px] font-extrabold uppercase tracking-tight text-amber-900 bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded-full leading-none">
+                            Hasło ↓
+                        </span>
+                    `;
+                }
+                headerRow.appendChild(colHeader);
+            }
+            gridContainer.appendChild(headerRow);
+
+            PUZZLE_DATA.forEach((item, rIdx) => {
+                const rowEl = document.createElement('div');
+                rowEl.className = 'flex items-center';
+                rowEl.style.gap = 'var(--cg)';
+                rowEl.dataset.row = rIdx;
+
+                const numBadge = document.createElement('button');
+                numBadge.type = 'button';
+                numBadge.textContent = item.number;
+                numBadge.title = `Przejdź do hasła nr ${item.number}`;
+                numBadge.className = 'row-num-btn shrink-0 rounded-lg bg-slate-800 text-white font-bold text-xs flex items-center justify-center hover:bg-indigo-600 transition cursor-pointer';
+                numBadge.style.width = '28px';
+                numBadge.style.height = '28px';
+                numBadge.addEventListener('click', () => focusRowFirstEmptyOrStart(rIdx));
+                rowEl.appendChild(numBadge);
+
+                const endCol = item.startCol + item.answer.length - 1;
+
+                for (let c = 0; c < TOTAL_COLS; c++) {
+                    if (c >= item.startCol && c <= endCol) {
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.maxLength = 2;
+                        input.autocomplete = 'off';
+                        input.autocorrect = 'off';
+                        input.autocapitalize = 'characters';
+                        input.spellcheck = false;
+                        input.setAttribute('aria-label', `Wiersz ${item.number}, litera ${c - item.startCol + 1}`);
+
+                        const isMainCol = (c === MAIN_COL);
+                        input.className = [
+                            'crossword-cell cell-font font-extrabold rounded-md sm:rounded-xl border shrink-0 select-all',
+                            isMainCol
+                                ? 'main-password-cell text-amber-950'
+                                : 'bg-white border-slate-300 text-slate-900 hover:border-slate-400'
+                        ].join(' ');
+
+                        input.dataset.row = rIdx;
+                        input.dataset.col = c;
+
+                        input.addEventListener('focus', () => handleCellFocus(rIdx, c));
+                        input.addEventListener('input', () => handleCellInput(rIdx, c));
+                        input.addEventListener('keydown', (e) => handleCellKeyDown(e, rIdx, c));
+
+                        inputsMatrix[rIdx][c] = input;
+                        rowEl.appendChild(input);
+                    } else {
+                        const emptySlot = document.createElement('div');
+                        emptySlot.className = 'crossword-slot shrink-0';
+                        rowEl.appendChild(emptySlot);
+                    }
+                }
+
+                gridContainer.appendChild(rowEl);
+
+                const clueItem = document.createElement('li');
+                clueItem.id = `clue-item-${rIdx}`;
+                clueItem.className = 'p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-indigo-50/60 hover:border-indigo-300 transition cursor-pointer flex items-start gap-3';
+                clueItem.innerHTML = `
+                    <span class="w-7 h-7 shrink-0 rounded-lg bg-indigo-100 text-indigo-800 font-bold text-sm flex items-center justify-center mt-0.5">
+                        ${item.number}
+                    </span>
+                    <div class="flex-1">
+                        <p class="text-sm sm:text-base font-medium text-slate-800 leading-snug">
+                            ${item.clue}
+                        </p>
+                        <span class="inline-block mt-1 text-xs font-semibold text-slate-400">
+                            Liczba liter: ${item.answer.length}
+                        </span>
+                    </div>
+                `;
+                clueItem.addEventListener('click', () => focusRowFirstEmptyOrStart(rIdx));
+                cluesListContainer.appendChild(clueItem);
+            });
+
+            fitCrosswordToScreen();
+        }
+
+        function highlightActiveRow(rIdx) {
+            activeRowIndex = rIdx;
+
+            PUZZLE_DATA.forEach((_, rowIndex) => {
+                const clueEl = document.getElementById(`clue-item-${rowIndex}`);
+                if (clueEl) {
+                    if (rowIndex === rIdx) {
+                        clueEl.classList.add('ring-2', 'ring-indigo-500', 'bg-indigo-50/80', 'border-indigo-300');
+                    } else {
+                        clueEl.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50/80', 'border-indigo-300');
+                    }
+                }
+
+                for (let c = 0; c < TOTAL_COLS; c++) {
+                    const cell = inputsMatrix[rowIndex][c];
+                    if (!cell) continue;
+                    cell.classList.remove('row-active-normal', 'row-active-main');
+                    if (rowIndex === rIdx && !cell.classList.contains('cell-correct') && !cell.classList.contains('cell-wrong')) {
+                        cell.classList.add(c === MAIN_COL ? 'row-active-main' : 'row-active-normal');
+                    }
+                }
+            });
+        }
+
+        function focusRowFirstEmptyOrStart(rIdx) {
+            const item = PUZZLE_DATA[rIdx];
+            const endCol = item.startCol + item.answer.length - 1;
+
+            for (let c = item.startCol; c <= endCol; c++) {
+                const cell = inputsMatrix[rIdx][c];
+                if (cell && !cell.value.trim()) {
+                    cell.focus();
+                    return;
+                }
+            }
+            const firstCell = inputsMatrix[rIdx][item.startCol];
+            if (firstCell) firstCell.focus();
+        }
+
+        function handleCellFocus(rIdx, cIdx) {
+            highlightActiveRow(rIdx);
+            const cell = inputsMatrix[rIdx][cIdx];
+            if (cell && cell.value) {
+                const len = cell.value.length;
+                cell.setSelectionRange(len, len);
+            }
+        }
+
+        function handleCellInput(rIdx, cIdx) {
+            const cell = inputsMatrix[rIdx][cIdx];
+            if (!cell) return;
+
+            clearRowValidation(rIdx);
+            hideFeedbackBanner();
+
+            const rawVal = cell.value.toUpperCase().replace(/[^A-ZĄĆĘŁŃÓŚŹŻ]/g, '');
+            const letter = rawVal.slice(-1);
+            cell.value = letter;
+
+            if (letter) {
+                const nextCell = inputsMatrix[rIdx][cIdx + 1];
+                if (nextCell) {
+                    nextCell.focus();
+                } else if (rIdx + 1 < PUZZLE_DATA.length) {
+                    const nextRowStart = PUZZLE_DATA[rIdx + 1].startCol;
+                    const nextRowFirstCell = inputsMatrix[rIdx + 1][nextRowStart];
+                    if (nextRowFirstCell && !nextRowFirstCell.value) {
+                        nextRowFirstCell.focus();
+                    }
+                }
+            }
+        }
+
+        function handleCellKeyDown(e, rIdx, cIdx) {
+            const cell = inputsMatrix[rIdx][cIdx];
+            if (!cell) return;
+
+            if (e.key === 'Backspace' || e.key === 'Delete') {
+                e.preventDefault();
+                clearRowValidation(rIdx);
+                hideFeedbackBanner();
+
+                if (cell.value !== '') {
+                    cell.value = '';
+                } else {
+                    const prevCell = inputsMatrix[rIdx][cIdx - 1];
+                    if (prevCell) {
+                        prevCell.value = '';
+                        prevCell.focus();
+                    }
+                }
+                return;
+            }
+
+            if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                const nextCell = inputsMatrix[rIdx][cIdx + 1];
+                if (nextCell) nextCell.focus();
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                const prevCell = inputsMatrix[rIdx][cIdx - 1];
+                if (prevCell) prevCell.focus();
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                moveVertical(rIdx, cIdx, 1);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                moveVertical(rIdx, cIdx, -1);
+            }
+        }
+
+        function moveVertical(rIdx, cIdx, direction) {
+            const targetRow = rIdx + direction;
+            if (targetRow < 0 || targetRow >= PUZZLE_DATA.length) return;
+
+            if (inputsMatrix[targetRow][cIdx]) {
+                inputsMatrix[targetRow][cIdx].focus();
+            } else {
+                const item = PUZZLE_DATA[targetRow];
+                const minC = item.startCol;
+                const maxC = item.startCol + item.answer.length - 1;
+                const clampedC = Math.max(minC, Math.min(maxC, cIdx));
+                inputsMatrix[targetRow][clampedC].focus();
+            }
+        }
+
+        function clearRowValidation(rIdx) {
+            for (let c = 0; c < TOTAL_COLS; c++) {
+                const cell = inputsMatrix[rIdx][c];
+                if (cell) {
+                    cell.classList.remove('cell-correct', 'cell-wrong');
+                }
+            }
+        }
+
+        function checkAnswers() {
+            let correctCount = 0;
+
+            PUZZLE_DATA.forEach((item, rIdx) => {
+                let userWord = '';
+                const endCol = item.startCol + item.answer.length - 1;
+
+                for (let c = item.startCol; c <= endCol; c++) {
+                    const cell = inputsMatrix[rIdx][c];
+                    userWord += (cell ? cell.value.trim().toUpperCase() : '');
+                }
+
+                const isCorrect = (userWord === item.answer);
+                if (isCorrect) correctCount++;
+
+                for (let c = item.startCol; c <= endCol; c++) {
+                    const cell = inputsMatrix[rIdx][c];
+                    if (!cell) continue;
+                    cell.classList.remove('row-active-normal', 'row-active-main', 'cell-correct', 'cell-wrong');
+                    cell.classList.add(isCorrect ? 'cell-correct' : 'cell-wrong');
+                }
+            });
+
+            if (correctCount === PUZZLE_DATA.length) {
+                showFeedbackBanner(
+                    'success',
+                    'Brawo! Wszystkie hasła poprawne!',
+                    'Odczytaj hasło główne z wyróżnionej pionowej kolumny i wpisz je w Formularzu Google dla Stanowiska 4.'
+                );
+            } else {
+                const remaining = PUZZLE_DATA.length - correctCount;
+                showFeedbackBanner(
+                    'error',
+                    `Poprawne hasła: ${correctCount} z ${PUZZLE_DATA.length}`,
+                    `Sprawdź wiersze zaznaczone na czerwono (pozostało do poprawy: ${remaining}) i spróbuj ponownie.`
+                );
+            }
+        }
+
+        function showFeedbackBanner(type, title, message) {
+            feedbackBanner.classList.remove(
+                'hidden',
+                'bg-emerald-50', 'border-emerald-300', 'text-emerald-900',
+                'bg-rose-50', 'border-rose-300', 'text-rose-900'
+            );
+
+            if (type === 'success') {
+                feedbackBanner.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+                feedbackIcon.innerHTML = `
+                    <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                    </div>
+                `;
+            } else {
+                feedbackBanner.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-900');
+                feedbackIcon.innerHTML = `
+                    <div class="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shadow-xs">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path>
+                        </svg>
+                    </div>
+                `;
+            }
+
+            feedbackTitle.textContent = title;
+            feedbackMessage.textContent = message;
+            feedbackBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function hideFeedbackBanner() {
+            feedbackBanner.classList.add('hidden');
+        }
+
+        function resetCrossword() {
+            PUZZLE_DATA.forEach((_, rIdx) => {
+                for (let c = 0; c < TOTAL_COLS; c++) {
+                    const cell = inputsMatrix[rIdx][c];
+                    if (cell) {
+                        cell.value = '';
+                        cell.classList.remove('cell-correct', 'cell-wrong', 'row-active-normal', 'row-active-main');
+                    }
+                }
+            });
+            hideFeedbackBanner();
+            focusRowFirstEmptyOrStart(0);
+        }
+
+        document.getElementById('btn-check').addEventListener('click', checkAnswers);
+
+        const confirmModal = document.getElementById('confirm-modal');
+        document.getElementById('btn-clear').addEventListener('click', () => {
+            confirmModal.classList.remove('hidden');
+        });
+        document.getElementById('modal-cancel').addEventListener('click', () => {
+            confirmModal.classList.add('hidden');
+        });
+        document.getElementById('modal-confirm').addEventListener('click', () => {
+            confirmModal.classList.add('hidden');
+            resetCrossword();
+        });
+
+        window.addEventListener('resize', fitCrosswordToScreen);
+        if ('ResizeObserver' in window) {
+            new ResizeObserver(fitCrosswordToScreen).observe(boardViewport);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initCrossword();
+            highlightActiveRow(0);
+        });
+    </script>
+</body>
+</html>
