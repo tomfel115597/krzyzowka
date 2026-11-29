@@ -303,10 +303,10 @@
 <body>
     <div class="page">
         <header class="card">
-            <span class="badge">Misja Logiczna • Etap 4 z 6</span>
+            <span class="badge">Festiwalowy Trop • Stanowisko 4</span>
             <h1>Stanowisko 4: Krzyżówka informatyczna</h1>
             <p class="lead">
-                Rozwiąż wszystkie <strong>5 haseł</strong>. Odczytaj <strong>hasło główne</strong> z wyróżnionej pionowej kolumny (od góry do dołu) i wpisz je <strong>WIELKIMI LITERAMI</strong> w Formularzu Google.
+                Rozwiążcie wszystkie <strong>5 haseł</strong>. Odczytajcie <strong>hasło główne</strong> z wyróżnionej pionowej kolumny (od góry do dołu) i wpiszcie je <strong>WIELKIMI LITERAMI</strong> w Formularzu Google.
             </p>
         </header>
 
@@ -333,13 +333,13 @@
             <section class="card">
                 <div class="section-top">
                     <h2 class="section-title">Hasła do odgadnięcia</h2>
-                    <span style="font-size: 12px; color: #64748b; font-weight: 600;">Kliknij hasło, aby przejść</span>
+                    <span style="font-size: 12px; color: #64748b; font-weight: 600;">Kliknijcie hasło, aby przejść</span>
                 </div>
 
                 <ol id="clues-list" class="clues-list"></ol>
 
                 <div class="tip">
-                    <strong>Wskazówka:</strong> Wszystkie hasła wpisujemy bez polskich znaków. Po sprawdzeniu odczytaj litery z wyróżnionej kolumny od góry do dołu.
+                    <strong>Wskazówka:</strong> Wszystkie hasła wpisujemy bez polskich znaków. Po sprawdzeniu odczytajcie litery z wyróżnionej kolumny od góry do dołu.
                 </div>
             </section>
         </div>
@@ -366,19 +366,19 @@
                 {
                     number: 3,
                     answer: "DYSK",
-                    startCol: 3,
-                    clue: "Pamięć masowa, na której zapisujesz swoje pliki."
+                    startCol: 0,
+                    clue: "Pamięć masowa, na której zapisujecie swoje pliki."
                 },
                 {
                     number: 4,
                     answer: "INTERNET",
-                    startCol: 0,
+                    startCol: 2,
                     clue: "Ogólnoświatowa sieć łącząca miliony komputerów."
                 },
                 {
                     number: 5,
                     answer: "PROGRAM",
-                    startCol: 2,
+                    startCol: 1,
                     clue: "Zestaw instrukcji mówiący komputerowi, co ma robić."
                 }
             ];
@@ -389,9 +389,204 @@
             const inputsMatrix = Array.from({ length: PUZZLE_DATA.length }, () => Array(TOTAL_COLS).fill(null));
             let activeRow = 0;
 
+            function normalizeChar(ch) {
+                if (!ch) return "";
+                const map = { "Ą": "A", "Ć": "C", "Ę": "E", "Ł": "L", "Ń": "N", "Ó": "O", "Ś": "S", "Ź": "Z", "Ż": "Z" };
+                const upper = ch.slice(-1).toUpperCase();
+                return map[upper] || upper;
+            }
+
             function highlightRow(rIdx) {
                 activeRow = rIdx;
-                PUZZLE_DATA.forEach((_, idx) => {
+                PUZZLE_DATA.forEach((item, idx) => {
                     const li = document.getElementById("clue-item-" + idx);
                     if (li) {
-                        li.classList.toggle
+                        li.classList.toggle("active", idx === rIdx);
+                    }
+                    for (let c = 0; c < TOTAL_COLS; c++) {
+                        const cell = inputsMatrix[idx][c];
+                        if (cell) {
+                            cell.classList.toggle("cw-active", idx === rIdx);
+                        }
+                    }
+                });
+            }
+
+            function focusFirstInRow(rIdx) {
+                highlightRow(rIdx);
+                const startCol = PUZZLE_DATA[rIdx].startCol;
+                const cell = inputsMatrix[rIdx][startCol];
+                if (cell) cell.focus();
+            }
+
+            function renderGrid() {
+                gridEl.innerHTML = "";
+
+                const headerRow = document.createElement("div");
+                headerRow.className = "cw-row";
+                headerRow.appendChild(document.createElement("div"));
+                for (let c = 0; c < TOTAL_COLS; c++) {
+                    const marker = document.createElement("div");
+                    marker.className = "cw-slot key-marker";
+                    marker.textContent = c === MAIN_COL ? "▼" : "";
+                    headerRow.appendChild(marker);
+                }
+                gridEl.appendChild(headerRow);
+
+                PUZZLE_DATA.forEach((item, rIdx) => {
+                    const rowEl = document.createElement("div");
+                    rowEl.className = "cw-row";
+
+                    const numBtn = document.createElement("button");
+                    numBtn.type = "button";
+                    numBtn.className = "row-num";
+                    numBtn.textContent = item.number;
+                    numBtn.addEventListener("click", () => focusFirstInRow(rIdx));
+                    rowEl.appendChild(numBtn);
+
+                    const endCol = item.startCol + item.answer.length;
+
+                    for (let c = 0; c < TOTAL_COLS; c++) {
+                        const slot = document.createElement("div");
+                        slot.className = "cw-slot";
+
+                        if (c >= item.startCol && c < endCol) {
+                            const input = document.createElement("input");
+                            input.type = "text";
+                            input.maxLength = 1;
+                            input.autocomplete = "off";
+                            input.className = "cw-cell" + (c === MAIN_COL ? " cw-key" : "");
+                            input.dataset.row = rIdx;
+                            input.dataset.col = c;
+                            inputsMatrix[rIdx][c] = input;
+
+                            input.addEventListener("focus", () => {
+                                highlightRow(rIdx);
+                            });
+
+                            input.addEventListener("input", (e) => {
+                                input.classList.remove("cw-ok", "cw-bad");
+                                bannerEl.classList.remove("show");
+                                const val = normalizeChar(e.target.value);
+                                input.value = val;
+                                if (val && c + 1 < endCol && inputsMatrix[rIdx][c + 1]) {
+                                    inputsMatrix[rIdx][c + 1].focus();
+                                }
+                            });
+
+                            input.addEventListener("keydown", (e) => {
+                                if (e.key === "Backspace" && !input.value && c - 1 >= item.startCol && inputsMatrix[rIdx][c - 1]) {
+                                    inputsMatrix[rIdx][c - 1].value = "";
+                                    inputsMatrix[rIdx][c - 1].classList.remove("cw-ok", "cw-bad");
+                                    inputsMatrix[rIdx][c - 1].focus();
+                                } else if (e.key === "ArrowRight" && c + 1 < endCol && inputsMatrix[rIdx][c + 1]) {
+                                    inputsMatrix[rIdx][c + 1].focus();
+                                } else if (e.key === "ArrowLeft" && c - 1 >= item.startCol && inputsMatrix[rIdx][c - 1]) {
+                                    inputsMatrix[rIdx][c - 1].focus();
+                                }
+                            });
+
+                            slot.appendChild(input);
+                        }
+
+                        rowEl.appendChild(slot);
+                    }
+
+                    gridEl.appendChild(rowEl);
+                });
+            }
+
+            function renderClues() {
+                cluesEl.innerHTML = "";
+                PUZZLE_DATA.forEach((item, idx) => {
+                    const li = document.createElement("li");
+                    li.id = "clue-item-" + idx;
+                    li.className = "clue-item" + (idx === 0 ? " active" : "");
+
+                    const badge = document.createElement("span");
+                    badge.className = "clue-num";
+                    badge.textContent = item.number;
+
+                    const body = document.createElement("div");
+                    const p = document.createElement("p");
+                    p.className = "clue-text";
+                    p.textContent = item.clue;
+
+                    const len = document.createElement("span");
+                    len.className = "clue-len";
+                    len.textContent = "Liczba liter: " + item.answer.length;
+
+                    body.appendChild(p);
+                    body.appendChild(len);
+                    li.appendChild(badge);
+                    li.appendChild(body);
+
+                    li.addEventListener("click", () => focusFirstInRow(idx));
+                    cluesEl.appendChild(li);
+                });
+            }
+
+            function checkAnswers() {
+                let allCorrect = true;
+                let anyFilled = false;
+
+                PUZZLE_DATA.forEach((item, rIdx) => {
+                    for (let i = 0; i < item.answer.length; i++) {
+                        const c = item.startCol + i;
+                        const input = inputsMatrix[rIdx][c];
+                        const expected = normalizeChar(item.answer[i]);
+                        const actual = normalizeChar(input.value);
+
+                        input.classList.remove("cw-ok", "cw-bad");
+                        if (actual) anyFilled = true;
+
+                        if (actual === expected) {
+                            input.classList.add("cw-ok");
+                        } else {
+                            input.classList.add("cw-bad");
+                            allCorrect = false;
+                        }
+                    }
+                });
+
+                bannerEl.classList.remove("ok", "bad", "show");
+                if (!anyFilled) {
+                    bannerEl.textContent = "Wpiszcie litery w kratki, aby sprawdzić hasła.";
+                    bannerEl.classList.add("bad", "show");
+                    return;
+                }
+
+                if (allCorrect) {
+                    bannerEl.textContent = "Świetnie! Wszystkie hasła są poprawne. Odczytajcie hasło główne z żółtej kolumny i wpiszcie je w Formularzu Google.";
+                    bannerEl.classList.add("ok", "show");
+                } else {
+                    bannerEl.textContent = "Czerwone kratki wymagają poprawki. Sprawdźcie litery i spróbujcie jeszcze raz.";
+                    bannerEl.classList.add("bad", "show");
+                }
+            }
+
+            function clearGrid() {
+                PUZZLE_DATA.forEach((item, rIdx) => {
+                    for (let i = 0; i < item.answer.length; i++) {
+                        const c = item.startCol + i;
+                        const input = inputsMatrix[rIdx][c];
+                        if (input) {
+                            input.value = "";
+                            input.classList.remove("cw-ok", "cw-bad");
+                        }
+                    }
+                });
+                bannerEl.classList.remove("show");
+                focusFirstInRow(activeRow);
+            }
+
+            document.getElementById("btn-check").addEventListener("click", checkAnswers);
+            document.getElementById("btn-clear").addEventListener("click", clearGrid);
+
+            renderGrid();
+            renderClues();
+            highlightRow(0);
+        })();
+    </script>
+</body>
+</html>
