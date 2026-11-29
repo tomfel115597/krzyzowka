@@ -350,38 +350,45 @@
             const MAIN_COL = 5;
             const TOTAL_COLS = 15;
 
-            const PUZZLE_DATA = [
+            const RAW_PUZZLE = [
                 {
                     number: 1,
                     answer: "KLAWIATURA",
-                    startCol: 5,
+                    keyIndex: 1,
                     clue: "Urządzenie do wpisywania tekstu do komputera."
                 },
                 {
                     number: 2,
                     answer: "PROCESOR",
-                    startCol: 3,
+                    keyIndex: 3,
                     clue: "Główny układ obliczeniowy nazywany mózgiem komputera."
                 },
                 {
                     number: 3,
                     answer: "DYSK",
-                    startCol: 5,
+                    keyIndex: 1,
                     clue: "Pamięć masowa, na której zapisujecie swoje pliki."
                 },
                 {
                     number: 4,
                     answer: "INTERNET",
-                    startCol: 0,
+                    keyIndex: 4,
                     clue: "Ogólnoświatowa sieć łącząca miliony komputerów."
                 },
                 {
                     number: 5,
                     answer: "PROGRAM",
-                    startCol: 4,
+                    keyIndex: 2,
                     clue: "Zestaw instrukcji mówiący komputerowi, co ma robić."
                 }
             ];
+
+            const PUZZLE_DATA = RAW_PUZZLE.map((item) => ({
+                number: item.number,
+                answer: item.answer,
+                startCol: MAIN_COL - (item.keyIndex - 1),
+                clue: item.clue
+            }));
 
             const gridEl = document.getElementById("crossword-grid");
             const cluesEl = document.getElementById("clues-list");
