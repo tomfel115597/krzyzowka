@@ -119,14 +119,14 @@
         }
         .cw-row {
             display: grid;
-            grid-template-columns: 22px repeat(13, minmax(0, 1fr));
+            grid-template-columns: 22px repeat(10, minmax(0, 1fr));
             gap: 2px;
             align-items: center;
             width: 100%;
         }
         @media (min-width: 640px) {
             .cw-row {
-                grid-template-columns: 28px repeat(13, minmax(0, 1fr));
+                grid-template-columns: 28px repeat(10, minmax(0, 1fr));
                 gap: 5px;
             }
         }
@@ -348,7 +348,7 @@
     <script>
         (function () {
             const MAIN_COL = 3;
-            const TOTAL_COLS = 13;
+            const TOTAL_COLS = 10;
 
             const PUZZLE_DATA = [
                 {
@@ -366,19 +366,19 @@
                 {
                     number: 3,
                     answer: "DYSK",
-                    startCol: 0,
+                    startCol: 3,
                     clue: "Pamięć masowa, na której zapisujecie swoje pliki."
                 },
                 {
                     number: 4,
-                    answer: "INTERNET",
-                    startCol: 2,
-                    clue: "Ogólnoświatowa sieć łącząca miliony komputerów."
+                    answer: "SIEC",
+                    startCol: 1,
+                    clue: "Połączone ze sobą komputery przesyłające między sobą dane."
                 },
                 {
                     number: 5,
                     answer: "PROGRAM",
-                    startCol: 1,
+                    startCol: 2,
                     clue: "Zestaw instrukcji mówiący komputerowi, co ma robić."
                 }
             ];
