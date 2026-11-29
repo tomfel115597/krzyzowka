@@ -119,14 +119,14 @@
         }
         .cw-row {
             display: grid;
-            grid-template-columns: 22px repeat(10, minmax(0, 1fr));
+            grid-template-columns: 22px repeat(15, minmax(0, 1fr));
             gap: 2px;
             align-items: center;
             width: 100%;
         }
         @media (min-width: 640px) {
             .cw-row {
-                grid-template-columns: 28px repeat(10, minmax(0, 1fr));
+                grid-template-columns: 28px repeat(15, minmax(0, 1fr));
                 gap: 5px;
             }
         }
@@ -155,7 +155,7 @@
             color: #0f172a;
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-weight: 800;
-            font-size: clamp(0.72rem, 3.2vw, 1.35rem);
+            font-size: clamp(0.65rem, 2.8vw, 1.25rem);
             text-align: center;
             text-transform: uppercase;
             padding: 0;
@@ -347,38 +347,38 @@
 
     <script>
         (function () {
-            const MAIN_COL = 3;
-            const TOTAL_COLS = 10;
+            const MAIN_COL = 5;
+            const TOTAL_COLS = 15;
 
             const PUZZLE_DATA = [
                 {
                     number: 1,
                     answer: "KLAWIATURA",
-                    startCol: 3,
+                    startCol: 5,
                     clue: "Urządzenie do wpisywania tekstu do komputera."
                 },
                 {
                     number: 2,
                     answer: "PROCESOR",
-                    startCol: 1,
+                    startCol: 3,
                     clue: "Główny układ obliczeniowy nazywany mózgiem komputera."
                 },
                 {
                     number: 3,
                     answer: "DYSK",
-                    startCol: 3,
+                    startCol: 5,
                     clue: "Pamięć masowa, na której zapisujecie swoje pliki."
                 },
                 {
                     number: 4,
-                    answer: "SIEC",
-                    startCol: 1,
-                    clue: "Połączone ze sobą komputery przesyłające między sobą dane."
+                    answer: "INTERNET",
+                    startCol: 0,
+                    clue: "Ogólnoświatowa sieć łącząca miliony komputerów."
                 },
                 {
                     number: 5,
                     answer: "PROGRAM",
-                    startCol: 2,
+                    startCol: 4,
                     clue: "Zestaw instrukcji mówiący komputerowi, co ma robić."
                 }
             ];
